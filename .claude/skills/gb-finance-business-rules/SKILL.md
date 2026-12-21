@@ -253,6 +253,42 @@ dívida, pagamento, lista nem instrumento financeiro.
 
 ---
 
+## Saldo conferido (`BalanceCheck`)
+
+Responde "quanto eu deveria ter hoje somando todas as contas". Não há
+conceito de conta bancária: o saldo é **um número consolidado** informado
+pelo dono ("hoje tenho X"), e o app compara com o que esperava.
+
+- Campos: `amount`, `check_date`. `amount` aceita zero e negativo (cheque
+  especial), no máximo **2 casas decimais** (400, nunca arredondado).
+- **`check_date` é obrigatório** e vem do cliente na data local — o "hoje"
+  do servidor é UTC e pode já ser o dia seguinte.
+- **Vale como fechamento do dia `check_date`:** pagamentos e receitas com
+  data até `check_date` já estão dentro do valor; só o que tem data depois
+  move o saldo esperado.
+- **Regime de caixa:** pagamento conta por `payment_date`, receita por
+  `received_date` — nunca pelo vencimento da dívida. Todo pagamento
+  registrado = dinheiro que saiu do banco naquela data.
+- **Zera todo mês:** sem saldo conferido no mês, a base é R$ 0 no dia 1. A
+  sobra do mês anterior entra como receita ("residual") com `received_date`
+  dentro do mês novo. Saldos de meses anteriores não servem de base nem de
+  "anterior" no diagnóstico.
+- **Histórico só com inserção:** nunca upsert; vários no mesmo dia são
+  permitidos, vale o de `created_at` mais recente. `GET .../latest?startDate`
+  devolve `{ latest, previous }` ativos com `check_date >= startDate`.
+- **Soft-delete** via `deleted_by`; o anterior volta a ser a base.
+- **Saldo esperado hoje** = `base + receitas − pagamentos` com data depois
+  da base e até hoje (calculado no front).
+- **Diagnóstico** do `latest`: `diferença = real − (previous ou R$ 0 no dia
+  1 + receitas − pagamentos no período (previous, latest])`. Tolerância de
+  R$ 1 = "tudo batendo"; negativo = saídas sem registro (sugere as dívidas
+  do mês vencidas e em aberto, destacando a de valor igual à diferença);
+  positivo = receita sem registro ou pagamento que não saiu. Não tenta
+  achar combinação de dívidas que feche a diferença, e não cria lançamento
+  de ajuste.
+
+---
+
 ## Escopo e propriedade (`client_id`)
 
 _A definir._ (o que cada operação precisa validar sobre a posse do recurso

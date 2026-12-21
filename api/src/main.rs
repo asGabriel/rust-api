@@ -11,12 +11,14 @@ use api::modules::{
     },
     finance::{
         handler::{
+            balance_check::BalanceCheckHandlerImpl as FinanceBalanceCheckHandlerImpl,
             debt::DebtHandlerImpl as FinanceDebtHandlerImpl,
             income::IncomeHandlerImpl as FinanceIncomeHandlerImpl,
             list::ListHandlerImpl as FinanceListHandlerImpl,
             payment::PaymentHandlerImpl as FinancePaymentHandlerImpl,
         },
         repository::{
+            balance_check::BalanceCheckRepositoryImpl as FinanceBalanceCheckRepositoryImpl,
             debt::DebtRepositoryImpl as FinanceDebtRepositoryImpl,
             income::IncomeRepositoryImpl as FinanceIncomeRepositoryImpl,
             list::ListRepositoryImpl as FinanceListRepositoryImpl,
@@ -85,11 +87,13 @@ async fn main() {
         income_handler: Arc::new(income_handler.clone()),
     };
 
+    let finance_balance_check_handler = build_finance_balance_check_handler(pool);
     let finance_debt_handler = build_finance_debt_handler(pool);
     let finance_income_handler = build_finance_income_handler(pool);
     let finance_list_handler = build_finance_list_handler(pool);
     let finance_payment_handler = build_finance_payment_handler(pool);
     let finance_state = FinanceState {
+        balance_check_handler: Arc::new(finance_balance_check_handler),
         debt_handler: Arc::new(finance_debt_handler),
         income_handler: Arc::new(finance_income_handler),
         list_handler: Arc::new(finance_list_handler),
@@ -142,6 +146,12 @@ fn build_debt_handler(pool: &Pool<Postgres>) -> DebtHandlerImpl {
         debt_repository: Arc::new(DebtRepositoryImpl::new(pool)),
         installment_repository: Arc::new(InstallmentRepositoryImpl::new(pool)),
         recurrence_repository: Arc::new(RecurrenceRepositoryImpl::new(pool)),
+    }
+}
+
+fn build_finance_balance_check_handler(pool: &Pool<Postgres>) -> FinanceBalanceCheckHandlerImpl {
+    FinanceBalanceCheckHandlerImpl {
+        balance_check_repository: Arc::new(FinanceBalanceCheckRepositoryImpl::new(pool)),
     }
 }
 
