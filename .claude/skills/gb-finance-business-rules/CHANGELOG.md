@@ -90,3 +90,11 @@
   compras à vista precisam ser registradas como parcelamento (1x). Mantida
   a regra de não aceitar `paidAmount` em parcelamento, inclusive no 1x —
   a filha é paga depois (decisão do dono, evita mexer no `insert_many`).
+- 2026-12-21 — **Saldo conferido (`BalanceCheck`) substitui o "Movimento
+  do mês".** O dono informa quanto tem somando as contas e o app mostra o
+  saldo esperado hoje e o diagnóstico (saídas/receitas sem registro).
+  Decisões: número consolidado (sem conta bancária), saldo zera todo mês
+  (sobra vira receita residual), saldo vale como fechamento do dia,
+  histórico só com inserção (sem upsert, `latest` + `previous`), tolerância
+  de R$ 1. Motivo: o movimento do mês não somava o saldo inicial e não
+  ajudava a achar lançamentos esquecidos.
