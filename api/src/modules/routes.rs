@@ -10,6 +10,7 @@ use crate::modules::{
     finance::{self, FinanceState},
     finance_manager::{self, FinanceManagerState},
     matchmaking::{self, MatchmakingState},
+    tasks::{self, TasksState},
 };
 
 #[derive(Clone)]
@@ -18,6 +19,7 @@ pub struct AppState {
     pub finance_state: Arc<FinanceState>,
     pub auth_state: Arc<AuthState>,
     pub matchmaking_state: Arc<MatchmakingState>,
+    pub tasks_state: Arc<TasksState>,
 }
 
 pub fn configure_services() -> Router<AppState> {
@@ -25,6 +27,7 @@ pub fn configure_services() -> Router<AppState> {
     let finance_routes = finance::configure_service_routes();
     let auth_routes = auth::configure_service_routes();
     let matchmaking_routes = matchmaking::configure_service_routes();
+    let tasks_routes = tasks::configure_service_routes();
 
     Router::new().nest(
         "/api",
@@ -33,6 +36,7 @@ pub fn configure_services() -> Router<AppState> {
             .merge(finance_routes)
             .merge(auth_routes)
             .merge(matchmaking_routes)
+            .merge(tasks_routes)
             .route("/status", get(api_status)),
     )
 }
