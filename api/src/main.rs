@@ -59,6 +59,11 @@ use api::modules::{
         MatchmakingState,
     },
     routes::{self, AppState},
+    tasks::{
+        handler::{list::TaskListHandlerImpl, task::TaskHandlerImpl},
+        repository::{list::TaskListRepositoryImpl, task::TaskRepositoryImpl},
+        TasksState,
+    },
 };
 use axum::Router;
 use database::DbPool;
@@ -106,12 +111,14 @@ async fn main() {
     };
 
     let matchmaking_state = build_matchmaking_state(pool);
+    let tasks_state = build_tasks_state(pool);
 
     let app_state = AppState {
         finance_manager_state: Arc::new(finance_manager_state),
         finance_state: Arc::new(finance_state),
         auth_state: Arc::new(auth_state),
         matchmaking_state: Arc::new(matchmaking_state),
+        tasks_state: Arc::new(tasks_state),
     };
 
     let app: Router = routes::configure_services().with_state(app_state);
@@ -229,6 +236,20 @@ fn build_matchmaking_state(pool: &Pool<Postgres>) -> MatchmakingState {
             match_repository,
             session_repository,
             team_handler,
+        }),
+    }
+}
+
+fn build_tasks_state(pool: &Pool<Postgres>) -> TasksState {
+    let list_repository = Arc::new(TaskListRepositoryImpl::new(pool));
+
+    TasksState {
+        list_handler: Arc::new(TaskListHandlerImpl {
+            list_repository: list_repository.clone(),
+        }),
+        task_handler: Arc::new(TaskHandlerImpl {
+            task_repository: Arc::new(TaskRepositoryImpl::new(pool)),
+            list_repository,
         }),
     }
 }

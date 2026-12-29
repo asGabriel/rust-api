@@ -184,7 +184,8 @@ pub mod use_cases {
     use chrono::NaiveDate;
     use http_error::{HttpError, HttpResult};
     use rust_decimal::Decimal;
-    use serde::{Deserialize, Deserializer, Serialize};
+    use serde::{Deserialize, Serialize};
+    use util::serde_ext::deserialize_nullable;
     use uuid::Uuid;
 
     use crate::modules::finance::domain::{
@@ -279,16 +280,6 @@ pub mod use_cases {
         pub due_date: Option<NaiveDate>,
         /// Only accepted on regular debts; `paidAmount` is never editable.
         pub total_amount: Option<Decimal>,
-    }
-
-    /// Paired with `#[serde(default)]`: an absent field falls back to `None`,
-    /// while an explicit `null` becomes `Some(None)`.
-    fn deserialize_nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
-    where
-        D: Deserializer<'de>,
-        T: Deserialize<'de>,
-    {
-        Option::<T>::deserialize(deserializer).map(Some)
     }
 
     #[cfg(test)]

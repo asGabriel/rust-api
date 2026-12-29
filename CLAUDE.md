@@ -6,7 +6,7 @@ Workspace Cargo com um serviço web (`api`) e libs compartilhadas. Hoje só há 
 
 ```
 rust-api/
-  api/            # único serviço Axum: módulos auth (login Google + JWT próprio), finance_manager (debt, income, payment, invoice, financial_instrument) e matchmaking
+  api/            # único serviço Axum: módulos auth (login Google + JWT próprio), finance_manager (debt, income, payment, invoice, financial_instrument), matchmaking e tasks
   lib/
     database/      # DbPool (sqlx Postgres), macro push_filter! para query builder
     http-error/     # HttpError/HttpResult padronizado (RFC 7807), features: http/axum/sqlx/reqwest
@@ -27,6 +27,16 @@ Contexto de negócio e regras específicas de cada módulo (complementa a seçã
 Responsável por organizar sorteio de equipes para partidas de esportes. Hoje roda como módulo dentro do serviço `api` (não como processo separado), pela limitação de infraestrutura descrita no topo deste arquivo.
 
 Caso de uso atual: sorteio para um grupo de vôlei de praia (beach volley) — jogadores (`Player`), dias de jogo (`Session`, com configurações padrão e quadras disponíveis), duplas (`Team`) e partidas registradas (`Match`). Repositórios são persistidos em Postgres (schema `matchmaking`, migrations em `migrations/matchmaking`), no mesmo padrão dos demais módulos. As regras de sorteio (critérios de balanceamento de times, restrições, etc.) ainda serão definidas e documentadas aqui conforme forem implementadas nos próximos PRs.
+
+### tasks
+
+Tarefas da casa, compartilhadas por todo o tenant, organizadas em listas (frontend: área `/tarefas` do `my-app`). Schema `tasks`, migrations em `migrations/tasks`.
+
+- Uma tarefa só tem dois estados: `completed_at` nulo = pendente, preenchido = concluída. Não há coluna de status, para as duas informações não divergirem.
+- Toda tarefa pertence a uma lista. Cada tenant tem uma lista padrão ("Geral"), criada na primeira listagem, que não pode ser renomeada nem excluída. Excluir outra lista move as tarefas dela para a padrão.
+- Nome de lista é único por tenant, sem diferenciar maiúsculas (acentos contam).
+- Excluir tarefa é definitivo (sem soft delete, diferente de `finance`).
+- `created_by` aponta para `auth.users` sem foreign key: revogar o acesso de alguém apaga o usuário, mas as tarefas ficam (o nome de quem criou vem nulo).
 
 ### auth
 

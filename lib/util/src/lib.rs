@@ -1,5 +1,6 @@
 pub mod date;
 pub mod deleted_by;
+pub mod serde_ext;
 
 pub use deleted_by::DeletedBy;
 
